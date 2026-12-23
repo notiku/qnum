@@ -1,38 +1,35 @@
 --!strict
 
-export type QNum = {
+-- The plain data behind every QNum. This is what survives saving and remotes,
+-- and every static QNum function accepts it.
+export type QNumData = {
 	mantissa: number,
 	exponent: number,
 }
 
-export type QNumModule = {
-	new: (mantissa: number?, exponent: number?) -> QNum,
-	fromNumber: (numberValue: number) -> QNum,
-	toNumber: (value: QNum) -> number,
-	fromString: (value: string) -> QNum,
-
-	add: (a: QNum, b: QNum) -> QNum,
-	sub: (a: QNum, b: QNum) -> QNum,
-	mul: (a: QNum, b: QNum) -> QNum,
-	div: (a: QNum, b: QNum) -> QNum,
-	pow: (a: QNum, power: number) -> QNum,
-
-	eq: (a: QNum, b: QNum) -> boolean,
-	gt: (a: QNum, b: QNum) -> boolean,
-	lt: (a: QNum, b: QNum) -> boolean,
-	gte: (a: QNum, b: QNum) -> boolean,
-	lte: (a: QNum, b: QNum) -> boolean,
-
-	format: (value: QNum, decimals: number?) -> string,
-	toScientific: (value: QNum, decimals: number?) -> string,
-	withSuffix: (value: QNum, decimals: number?) -> string,
-	getSuffix: (index: number) -> string,
-
-	clone: (value: QNum) -> QNum,
-	normalize: (value: QNum) -> QNum,
-
-	zero: QNum,
-	one: QNum,
+type Methods = {
+	Add: (self: QNumData, other: QNumData) -> QNumValue,
+	Sub: (self: QNumData, other: QNumData) -> QNumValue,
+	Mul: (self: QNumData, other: QNumData) -> QNumValue,
+	Div: (self: QNumData, other: QNumData) -> QNumValue,
+	Pow: (self: QNumData, power: number) -> QNumValue,
+	Format: (self: QNumData, decimals: number?) -> string,
 }
+
+type Metatable = {
+	__index: Methods,
+	__add: (a: QNumData, b: QNumData) -> QNumValue,
+	__sub: (a: QNumData, b: QNumData) -> QNumValue,
+	__mul: (a: QNumData, b: QNumData) -> QNumValue,
+	__div: (a: QNumData, b: QNumData) -> QNumValue,
+	__pow: (a: QNumData, power: number) -> QNumValue,
+	__eq: (a: QNumData, b: QNumData) -> boolean,
+	__lt: (a: QNumData, b: QNumData) -> boolean,
+	__le: (a: QNumData, b: QNumData) -> boolean,
+	__tostring: (value: QNumData) -> string,
+}
+
+-- A QNum with operators and methods, as returned by the QNum functions.
+export type QNumValue = setmetatable<QNumData, Metatable>
 
 return {}

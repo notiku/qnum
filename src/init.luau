@@ -1,203 +1,132 @@
 --!strict
+--!native
 
-local Core = require(script.Core)
-local Operations = require(script.Operations)
-local Compare = require(script.Compare)
-local Format = require(script.Format)
-local Types = require(script.Types)
+local Compare = require("@self/Compare")
+local Core = require("@self/Core")
+local Format = require("@self/Format")
+local Leaderboard = require("@self/Leaderboard")
+local Operations = require("@self/Operations")
+local Suffix = require("@self/Suffix")
+local Types = require("@self/Types")
 
-export type QNumValue = {
-	mantissa: number,
-	exponent: number,
-}
+-- The plain { mantissa, exponent } table. Every function below accepts it.
+export type QNumData = Types.QNumData
+
+-- A QNum with operators and methods. It can be used anywhere QNumData is expected.
+export type QNumValue = Types.QNumValue
 
 local QNum = {}
 QNum.__index = QNum
 
+-- Adds operators and methods to a freshly created table.
+local function wrap(data: QNumData): QNumValue
+	return setmetatable(data, QNum) :: any
+end
+
 -- Creates a new QNum value.
 function QNum.new(mantissa: number?, exponent: number?): QNumValue
-	local value = Core.new(mantissa, exponent)
-	return setmetatable(value, QNum) :: any
+	return wrap(Core.new(mantissa, exponent))
 end
 
 -- Creates a QNum from a regular Roblox number.
 function QNum.fromNumber(numberValue: number): QNumValue
-	local value = Core.fromNumber(numberValue)
-	return setmetatable(value, QNum) :: any
+	return wrap(Core.fromNumber(numberValue))
 end
 
 -- Creates a QNum from a string.
 function QNum.fromString(text: string): QNumValue
-	local value = Core.fromString(text)
-	return setmetatable(value, QNum) :: any
+	return wrap(Core.fromString(text))
 end
 
 -- Adds two QNums.
-function QNum.add(a: QNumValue, b: QNumValue): QNumValue
-	return setmetatable(Operations.add(a, b), QNum) :: any
+function QNum.add(a: QNumData, b: QNumData): QNumValue
+	return wrap(Operations.add(a, b))
 end
 
 -- Subtracts b from a.
-function QNum.sub(a: QNumValue, b: QNumValue): QNumValue
-	return setmetatable(Operations.sub(a, b), QNum) :: any
+function QNum.sub(a: QNumData, b: QNumData): QNumValue
+	return wrap(Operations.sub(a, b))
 end
 
 -- Multiplies two QNums.
-function QNum.mul(a: QNumValue, b: QNumValue): QNumValue
-	return setmetatable(Operations.mul(a, b), QNum) :: any
+function QNum.mul(a: QNumData, b: QNumData): QNumValue
+	return wrap(Operations.mul(a, b))
 end
 
 -- Divides a by b.
-function QNum.div(a: QNumValue, b: QNumValue): QNumValue
-	return setmetatable(Operations.div(a, b), QNum) :: any
+function QNum.div(a: QNumData, b: QNumData): QNumValue
+	return wrap(Operations.div(a, b))
 end
 
 -- Raises a QNum to a numeric power.
-function QNum.pow(a: QNumValue, power: number): QNumValue
-	return setmetatable(Operations.pow(a, power), QNum) :: any
+function QNum.pow(a: QNumData, power: number): QNumValue
+	return wrap(Operations.pow(a, power))
 end
 
--- Returns true if a equals b.
-function QNum.eq(a: QNumValue, b: QNumValue): boolean
-	return Compare.eq(a, b)
-end
+-- Compare two QNums.
+QNum.eq = Compare.eq
+QNum.gt = Compare.gt
+QNum.lt = Compare.lt
+QNum.gte = Compare.gte
+QNum.lte = Compare.lte
 
--- Returns true if a is greater than b.
-function QNum.gt(a: QNumValue, b: QNumValue): boolean
-	return Compare.gt(a, b)
-end
+-- Format a QNum for display, in scientific notation or with a suffix.
+QNum.format = Format.format
+QNum.toScientific = Format.toScientific
+QNum.withSuffix = Format.withSuffix
 
--- Returns true if a is less than b.
-function QNum.lt(a: QNumValue, b: QNumValue): boolean
-	return Compare.lt(a, b)
-end
-
--- Returns true if a is greater than or equal to b.
-function QNum.gte(a: QNumValue, b: QNumValue): boolean
-	return Compare.gte(a, b)
-end
-
--- Returns true if a is less than or equal to b.
-function QNum.lte(a: QNumValue, b: QNumValue): boolean
-	return Compare.lte(a, b)
-end
-
--- Formats a QNum for display.
-function QNum.format(value: QNumValue, decimals: number?): string
-	return Format.format(value, decimals)
-end
-
--- Formats a QNum using scientific notation.
-function QNum.toScientific(value: QNumValue, decimals: number?): string
-	return Format.toScientific(value, decimals)
-end
-
--- Formats a QNum using suffix notation.
-function QNum.withSuffix(value: QNumValue, decimals: number?): string
-	return Format.withSuffix(value, decimals)
-end
-
--- Returns a generated suffix by suffix index.
-function QNum.getSuffix(index: number): string
-	return Format.getSuffix(index)
-end
-
--- Returns the index by suffix.
-function QNum.getSuffixIndex(suffix: string): number?
-	return Format.getSuffixIndex(suffix)
-end
+-- Convert between a suffix and its index: 1 <-> "k", 2 <-> "M", ...
+QNum.getSuffix = Suffix.getSuffix
+QNum.getSuffixIndex = Suffix.getSuffixIndex
 
 -- Clones a QNum.
-function QNum.clone(value: QNumValue): QNumValue
-	return setmetatable(Core.clone(value), QNum) :: any
+function QNum.clone(value: QNumData): QNumValue
+	return wrap(Core.clone(value))
 end
 
--- Normalizes a QNum.
-function QNum.normalize(value: QNumValue): QNumValue
-	return setmetatable(Core.normalize(value), QNum) :: any
+-- Normalizes a QNum. Also gives plain data its operators and methods back.
+function QNum.normalize(value: QNumData): QNumValue
+	return wrap(Core.normalize(value))
 end
 
 -- Converts a QNum back to a regular number.
-function QNum.toNumber(value: QNumValue): number
-	return Core.toNumber(value)
+QNum.toNumber = Core.toNumber
+
+-- Converts a QNum to an integer that can be stored in an OrderedDataStore.
+QNum.toLeaderboard = Leaderboard.toScore
+
+-- Converts an integer from QNum.toLeaderboard back to a QNum.
+function QNum.fromLeaderboard(score: number): QNumValue
+	return wrap(Leaderboard.fromScore(score))
 end
 
--- Object-style addition.
-function QNum:Add(other: QNumValue): QNumValue
-	return QNum.add(self, other)
-end
+-- Object-style calls, such as value:Add(other).
+QNum.Add = QNum.add
+QNum.Sub = QNum.sub
+QNum.Mul = QNum.mul
+QNum.Div = QNum.div
+QNum.Pow = QNum.pow
+QNum.Format = QNum.format
 
--- Object-style subtraction.
-function QNum:Sub(other: QNumValue): QNumValue
-	return QNum.sub(self, other)
-end
-
--- Object-style multiplication.
-function QNum:Mul(other: QNumValue): QNumValue
-	return QNum.mul(self, other)
-end
-
--- Object-style division.
-function QNum:Div(other: QNumValue): QNumValue
-	return QNum.div(self, other)
-end
-
--- Object-style power.
-function QNum:Pow(power: number): QNumValue
-	return QNum.pow(self, power)
-end
-
--- Object-style formatting.
-function QNum:Format(decimals: number?): string
-	return QNum.format(self, decimals)
-end
-
--- Supports QNum + QNum.
-function QNum.__add(a: QNumValue, b: QNumValue): QNumValue
-	return QNum.add(a, b)
-end
-
--- Supports QNum - QNum.
-function QNum.__sub(a: QNumValue, b: QNumValue): QNumValue
-	return QNum.sub(a, b)
-end
-
--- Supports QNum * QNum.
-function QNum.__mul(a: QNumValue, b: QNumValue): QNumValue
-	return QNum.mul(a, b)
-end
-
--- Supports QNum / QNum.
-function QNum.__div(a: QNumValue, b: QNumValue): QNumValue
-	return QNum.div(a, b)
-end
-
--- Supports QNum ^ number.
-function QNum.__pow(a: QNumValue, power: number): QNumValue
-	return QNum.pow(a, power)
-end
-
--- Supports QNum == QNum.
-function QNum.__eq(a: QNumValue, b: QNumValue): boolean
-	return QNum.eq(a, b)
-end
-
--- Supports QNum < QNum.
-function QNum.__lt(a: QNumValue, b: QNumValue): boolean
-	return QNum.lt(a, b)
-end
-
--- Supports QNum <= QNum.
-function QNum.__le(a: QNumValue, b: QNumValue): boolean
-	return QNum.lte(a, b)
-end
+-- Operators, such as a + b. Lua derives > and >= from __lt and __le.
+QNum.__add = QNum.add
+QNum.__sub = QNum.sub
+QNum.__mul = QNum.mul
+QNum.__div = QNum.div
+QNum.__pow = QNum.pow
+QNum.__eq = QNum.eq
+QNum.__lt = QNum.lt
+QNum.__le = QNum.lte
 
 -- Supports tostring(QNum).
-function QNum.__tostring(value: QNumValue): string
+function QNum.__tostring(value: QNumData): string
 	return QNum.format(value)
 end
 
+-- Frozen, because every script shares these two.
 QNum.zero = QNum.new(0, 0)
 QNum.one = QNum.new(1, 0)
+table.freeze(QNum.zero)
+table.freeze(QNum.one)
 
 return QNum
