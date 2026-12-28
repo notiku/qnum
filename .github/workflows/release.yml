@@ -1,0 +1,27 @@
+name: Release
+
+# Adds QNum.rbxm to a release when it is published, for people who do not use Wally.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        uses: CompeyDev/setup-rokit@v0.2.2
+
+      - name: Build the model file
+        run: rojo build default.project.json --output QNum.rbxm
+
+      - name: Add it to the release
+        run: gh release upload "$TAG" QNum.rbxm --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}

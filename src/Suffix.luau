@@ -8,10 +8,15 @@ local LAST_NAMED_INDEX = 1000
 local SuffixByIndex: { [number]: string } = {}
 local IndexBySuffix: { [string]: number } = {}
 
--- Lookup for other casing, such as "K" or "qd". False means that several suffixes match.
-local IndexByLowercase: { [string]: number | false } = {}
+-- Lookup for other casing, such as "K" or "qd". 0 means that several suffixes match.
+local IndexByLowercase: { [string]: number } = {}
 
 local Suffix = {}
+
+Suffix.LAST_NAMED_INDEX = LAST_NAMED_INDEX
+
+-- The named suffixes by index, for code that looks up many of them.
+Suffix.byIndex = SuffixByIndex
 
 --[[
 	Generates a suffix for a suffix index using American short-scale naming.
@@ -48,7 +53,7 @@ for index = 1, LAST_NAMED_INDEX do
 
 	SuffixByIndex[index] = suffix
 	IndexBySuffix[suffix] = index
-	IndexByLowercase[lowercase] = if IndexByLowercase[lowercase] == nil then index else false
+	IndexByLowercase[lowercase] = if IndexByLowercase[lowercase] == nil then index else 0
 end
 
 --[[
@@ -72,7 +77,7 @@ end
 function Suffix.getSuffixIndex(suffix: string): number?
 	local index = IndexBySuffix[suffix] or IndexByLowercase[string.lower(suffix)]
 
-	if index then
+	if index and index > 0 then
 		return index
 	end
 

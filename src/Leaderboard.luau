@@ -3,7 +3,8 @@
 local Core = require("./Core")
 local Types = require("./Types")
 
-type QNumData = Types.QNumData
+type QNumLike = Types.QNumLike
+type QNumValue = Types.QNumValue
 
 -- Keeps every score below 2^53, where regular numbers stop being exact integers.
 local MAX_EXPONENT = 900000
@@ -19,23 +20,31 @@ local Leaderboard = {}
 
 	Values below 1 become 0, and everything from 1e900001 shares the highest score.
 ]]
-function Leaderboard.toScore(value: QNumData): number
-	if value.mantissa <= 0 or value.exponent < 0 then
+function Leaderboard.toScore(value: QNumLike): number
+	local mantissa, exponent
+
+	if type(value) == "table" then
+		mantissa, exponent = value.mantissa, value.exponent
+	else
+		mantissa, exponent = Core.split(value)
+	end
+
+	if mantissa <= 0 or exponent < 0 then
 		return 0
-	elseif value.exponent > MAX_EXPONENT then
+	elseif exponent > MAX_EXPONENT then
 		return MAX_SCORE
 	end
 
 	-- Rounding to 12 decimals first avoids 1.15 * 1e9 ending up just below 1150000000.
-	local digits = math.round(value.mantissa * 1e12) // 1000
+	local digits = math.round(mantissa * 1e12) // 1000
 
-	return value.exponent * 1e10 + digits
+	return exponent * 1e10 + digits
 end
 
 --[[
 	Turns a score from Leaderboard.toScore back into a QNum with 10 digits of precision.
 ]]
-function Leaderboard.fromScore(score: number): QNumData
+function Leaderboard.fromScore(score: number): QNumValue
 	if score <= 0 then
 		return Core.new(0, 0)
 	end

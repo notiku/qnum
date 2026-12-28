@@ -1,9 +1,10 @@
 [package]
 name = "notiku/qnum"
 description = "Big-number library designed for incremental games."
-version = "0.3.0"
+version = "0.4.0"
 license = "MIT"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
+exclude = ["tests", "benchmarks", ".github"]
 
 [dependencies]
