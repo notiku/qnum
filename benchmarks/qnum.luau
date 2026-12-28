@@ -1,5 +1,6 @@
 --!strict
--- Run with: luau -O2 tests/bench.luau
+-- QNum's own functions, in nanoseconds per call.
+-- Run with: luau -O2 benchmarks/qnum.luau
 -- Add --codegen to measure native code.
 
 local QNum = require("../src")
@@ -34,11 +35,16 @@ bench("mul", function() return QNum.mul(a, b) end)
 bench("div", function() return QNum.div(a, b) end)
 bench("pow", function() return QNum.pow(a, 3) end)
 bench("a + b", function() return a + b end)
+bench("a * 2", function() return a * 2 end)
 bench("gte", function() return QNum.gte(a, b) end)
+bench("gte with a number", function() return QNum.gte(a, 100) end)
+bench("floor", function() return QNum.floor(small) end)
+bench("sqrt", function() return QNum.sqrt(a) end)
 bench("new (normalized)", function() return QNum.new(1.5, 6) end)
 bench("new (1e200 mantissa)", function() return QNum.new(1e200, 6) end)
 bench("fromNumber", function() return QNum.fromNumber(1250000) end)
 bench("fromString 2.5B", function() return QNum.fromString("2.5B") end)
 bench("format 115", function() return QNum.format(small) end)
-bench("format 12.35Dc", function() return QNum.format(a) end)
+bench("format 12.34DDc", function() return QNum.format(a) end)
+bench("format with options", function() return QNum.format(a, { trim = true, rounding = "up" }) end)
 -- stylua: ignore end

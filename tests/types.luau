@@ -28,4 +28,45 @@ local withMethods: QNum.QNumValue = QNum.normalize(plain)
 -- QNums can be stored where plain data is expected.
 save.gold = QNum.sub(save.gold, plain)
 
-return { total, comparisons, text, mixed, affordable, label, withMethods }
+-- Regular numbers work in functions and operators.
+local doubled: QNum.QNumValue = a * 2 + 1 - QNum.mul(plain, 0.5) / 3
+local enough: boolean = QNum.gte(save.gold, 100) and QNum.isZero(0)
+local anything: QNum.QNumLike = if enough then 5 else a
+local negative: QNum.QNumValue = -a
+
+-- Maths helpers return QNums, except the ones that describe a value.
+local whole: QNum.QNumValue = QNum.floor(a) + QNum.ceil(plain) + QNum.round(2.5)
+local limited: QNum.QNumValue = QNum.clamp(QNum.max(a, 0), QNum.min(b, plain), QNum.sqrt(QNum.abs(b)))
+local digits: number = QNum.log10(a) + QNum.sign(plain)
+
+-- Format options.
+local options: QNum.FormatOptions =
+	{ decimals = 1, smallDecimals = 2, trim = true, rounding = "up", notation = "scientific" }
+local price: string = QNum.format(a, options)
+	.. QNum.format(plain, 1)
+	.. a:Format({ trim = true })
+	.. QNum.toScientific(5)
+QNum.setFormatDefaults({ rounding = "nearest" })
+QNum.setFormatDefaults({})
+
+-- restore returns the type it was given.
+local loaded: SaveData = QNum.restore(save)
+local isBig: boolean = QNum.isQNum(loaded.gold)
+
+return {
+	total,
+	comparisons,
+	text,
+	mixed,
+	affordable,
+	label,
+	withMethods,
+	doubled,
+	anything,
+	negative,
+	whole,
+	limited,
+	digits,
+	price,
+	isBig,
+}

@@ -9,3 +9,6 @@
 sourcemap.json
 
 wally.lock
+
+# Other libraries, downloaded by benchmarks/fetch.sh
+/benchmarks/libs
