@@ -292,6 +292,14 @@ function Format.toScientific(value: QNumLike, options: (number | FormatOptions)?
 
 	local digits, exponent, negative = readDigits(value)
 
+	-- Short route for the usual options: "1.25e6". Gives the same text as scientificText.
+	if decimals == 2 and rounding == "down" and not trim and exponent > -1e15 and exponent < 1e15 then
+		local hundredths = digits // 1e10
+		local text = hundredths // 100 .. "." .. TWO_DIGITS[hundredths % 100 + 1] .. "e" .. exponent
+
+		return if negative then "-" .. text else text
+	end
+
 	return scientificText(digits, exponent, negative, decimals, trim, rounding)
 end
 

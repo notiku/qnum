@@ -157,7 +157,14 @@ QNum.Div = QNum.div
 QNum.Pow = QNum.pow
 QNum.Format = QNum.format
 
--- Everything above is also available on each QNum, which is what makes value:Add(other) work.
+-- Frozen, because every script shares these two.
+QNum.zero = QNum.new(0, 0)
+QNum.one = QNum.new(1, 0)
+table.freeze(QNum.zero)
+table.freeze(QNum.one)
+
+-- Everything above goes into the metatable that all QNums share, which is what makes
+-- value:Add(other) work. That table is also what this module returns, as in earlier versions.
 local meta: any = Meta
 
 for name, member in QNum :: any do
@@ -183,10 +190,4 @@ function meta.__tostring(value: QNumData): string
 	return Format.format(value)
 end
 
--- Frozen, because every script shares these two.
-QNum.zero = QNum.new(0, 0)
-QNum.one = QNum.new(1, 0)
-table.freeze(QNum.zero)
-table.freeze(QNum.one)
-
-return QNum
+return meta :: typeof(QNum)

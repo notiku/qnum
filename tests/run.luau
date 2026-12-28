@@ -487,6 +487,29 @@ test("format: scientific notation after the last named suffix", function()
 	expectParts(QNum.fromString(QNum.format(QNum.new(1.5, 3004))), 1.5, 3004)
 end)
 
+test("format: scientific notation matches the exact digits", function()
+	for _ = 1, 50000 do
+		local sixDigits = math.floor(100000 + nextRandom() * 900000)
+		local exponent = math.floor((nextRandom() * 2 - 1) * 5000)
+		local value = QNum.new((if nextRandom() < 0.5 then -1 else 1) * sixDigits / 100000, exponent)
+		local sign = if value.mantissa < 0 then "-" else ""
+		local hundredths = sixDigits // 1000
+
+		expect(
+			QNum.toScientific(value),
+			string.format("%s%d.%02de%d", sign, hundredths // 100, hundredths % 100, exponent)
+		)
+		expect(
+			QNum.toScientific(value, 5),
+			string.format("%s%d.%05de%d", sign, sixDigits // 100000, sixDigits % 100000, exponent)
+		)
+	end
+
+	expect(QNum.toScientific(n(0)), "0.00e0")
+	expect(QNum.toScientific(QNum.new(1, -5)), "1.00e-5")
+	expect(QNum.toScientific(QNum.new(1.5, 1e16)), "1.50e10000000000000000")
+end)
+
 test("format: more decimals than digits", function()
 	expect(QNum.format(n(1250), 14), "1.25000000000000k")
 	expect(QNum.format(n(125000), 14), "125.00000000000000k")
@@ -963,6 +986,16 @@ test("isQNum: QNums and plain data", function()
 	expect(QNum.isQNum(5), false)
 	expect(QNum.isQNum(nil), false)
 	expect(QNum.isQNum("5"), false)
+end)
+
+test("module: the returned table is the metatable of every QNum", function()
+	local module: any = QNum
+	expect(getmetatable(n(5) :: any) == module, true, "fromNumber")
+	expect(getmetatable((n(5) + 1) :: any) == module, true, "operator result")
+	expect(getmetatable(QNum.floor(2.5) :: any) == module, true, "maths result")
+	expect(getmetatable(QNum.zero :: any) == module, true, "zero")
+	expect(module.__index == module, true, "__index")
+	expect(n(5):Add(1) == n(6), true, "method")
 end)
 
 -- Leaderboards

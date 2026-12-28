@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        uses: CompeyDev/setup-rokit@v0.2.2
+
+      - name: Tests
+        run: luau tests/run.luau
+
+      - name: Tests with native code
+        run: luau -O2 --codegen tests/run.luau
+
+      - name: Strict type check
+        run: luau-lsp analyze --platform=standard --flag:LuauSolverV2=true src tests benchmarks/qnum.luau
+
+      - name: Build the model file
+        run: rojo build default.project.json --output QNum.rbxm
